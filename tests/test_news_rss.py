@@ -33,6 +33,13 @@ def test_items_dated_after_now_are_dropped(apis):
     assert len(news_rss.recent(early).items) == 3
 
 
+def test_a_reply_that_is_a_file_path_opens_no_file(apis, tmp_path):
+    local = tmp_path / "local.xml"
+    local.write_bytes(apis.rss.routes["/mirror"][2])  # a valid feed, if it were opened
+    apis.rss.routes["/rss"] = (200, {}, str(local).encode())
+    assert news_rss.recent(NOW).failed == ["Cointelegraph"]
+
+
 def test_no_feeds_configured(apis, monkeypatch):
     monkeypatch.setattr(config, "NEWS_FEEDS", {})
     config.get_settings.cache_clear()
