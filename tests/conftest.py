@@ -59,6 +59,7 @@ def _isolated_env(request, monkeypatch, tmp_path):
     monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
     monkeypatch.setenv("SENTINEL_CACHE_DIR", str(tmp_path / "cache"))
     monkeypatch.setenv("SENTINEL_PAPER_DIR", str(tmp_path / "paper"))
+    monkeypatch.setenv("SENTINEL_JOURNAL", str(tmp_path / "real-portfolio.json"))
 
 
 @pytest.fixture(autouse=True)
@@ -209,9 +210,10 @@ def _index(name, key_prefix):
 
 
 @pytest.fixture
-def tables():
+def tables(monkeypatch):
     """Mocked `sentinel-real` and `sentinel-sim` with the keys and indexes of
-    docs/aws.md: PK + SK, GSI1 on both, GSI2 on the sim table."""
+    docs/aws.md: PK + SK, GSI1 on both, GSI2 on the sim table. The journal uses them."""
+    monkeypatch.setenv("SENTINEL_JOURNAL", "dynamodb")
     names = {"sentinel-real": ["GSI1"], "sentinel-sim": ["GSI1", "GSI2"]}
     with mock_aws():
         dynamodb = boto3.client("dynamodb", region_name="us-east-1")

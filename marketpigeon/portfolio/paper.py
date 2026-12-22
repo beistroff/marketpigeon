@@ -11,12 +11,12 @@ Floats, unlike the real journal: these are simulated amounts, rounded for displa
 from __future__ import annotations
 
 import json
-import os
 import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from marketpigeon import files
 from marketpigeon.config import get_settings
 from marketpigeon.data import cmc, exchange
 
@@ -53,11 +53,7 @@ def load(book: str) -> dict[str, Any]:
 # shortcut: no lock, so two writers of one book at the same moment keep only the later
 # write; each book has one scheduled writer. Add a lock file if books get more writers.
 def _save(state: dict[str, Any]) -> None:
-    path = _path(state["book"])
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(f".{os.getpid()}.tmp")
-    tmp.write_text(json.dumps(state, indent=1), encoding="utf-8")
-    tmp.replace(path)  # atomic, so a crash never leaves half a book
+    files.save(_path(state["book"]), json.dumps(state, indent=1))
 
 
 def price(symbol: str) -> float:

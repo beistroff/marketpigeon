@@ -69,10 +69,10 @@ Every group and command explains itself: `pigeon -h`, `pigeon watch add -h`.
 | Market-wide commands (`market overview`, `scan`, `brief`), the market block of a snapshot, `paper buy` | A free CoinMarketCap key |
 | Most-read news (`news long`, `news world`) | A free NewsAPI key (articles arrive about a day late) |
 | Paper books | Nothing to store them (local JSON files); the CoinMarketCap key to buy |
-| The trade journal (`trade`, `portfolio`) | The DynamoDB table `sentinel-real` |
+| The trade journal (`trade`, `portfolio`) | Nothing: one JSON file on your computer. Or the DynamoDB table `sentinel-real` |
 | Watches and predictions (`watch`, `predict`) | The DynamoDB table `sentinel-sim` |
 
-For now the keys are read from AWS SSM Parameter Store and the journals live in DynamoDB: [docs/aws.md](docs/aws.md) sets both up in a few commands. Keys from your own machine and a local journal are planned.
+For now the keys are read from AWS SSM Parameter Store, and watches and predictions live in DynamoDB: [docs/aws.md](docs/aws.md) sets both up in a few commands. Keys from your own machine are planned.
 
 `pigeon health` checks the CoinMarketCap key and the tables, and exits 1 if something is not ready.
 
@@ -83,7 +83,8 @@ Set an environment variable to override a default. `pigeon config show` prints w
 | Variable | Default | What it is |
 | --- | --- | --- |
 | `AWS_REGION` | `us-east-1` | Region of the tables and keys |
-| `SENTINEL_REAL_TABLE` | `sentinel-real` | Trades, positions, starting cash |
+| `SENTINEL_JOURNAL` | `~/sentinel/real-portfolio.json` | Your real trades, positions and starting cash: a `.json` file, or `dynamodb` |
+| `SENTINEL_REAL_TABLE` | `sentinel-real` | The journal's table when `SENTINEL_JOURNAL` is `dynamodb` |
 | `SENTINEL_SIM_TABLE` | `sentinel-sim` | Watches and predictions |
 | `SENTINEL_PAPER_DIR` | `~/sentinel/paper` | Paper books, one JSON file each |
 | `SENTINEL_CACHE_DIR` | `~/.cache/sentinel` | Candle cache (5 minutes) and small state files |
@@ -123,7 +124,7 @@ A watch is a price level you want to hear about. It sets no money aside.
 
 ### Trade journal
 
-Your real trades, typed in after you made them. Amounts are exact decimals.
+Your real trades, typed in after you made them (simulated money is in [paper books](#paper-books)). Amounts are exact decimals. They are saved in `~/sentinel/real-portfolio.json`: back it up, and keep it out of public repos.
 
 | Command | What it does |
 | --- | --- |
