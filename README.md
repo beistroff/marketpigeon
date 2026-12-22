@@ -216,5 +216,3 @@ ruff check . && ruff format --check .
 | `alerts/` | Watches and news alerts |
 | `portfolio/`, `store/` | The trade journal, the paper books and the DynamoDB tables |
 | `predict/` | Logging, validating and grading calls |
-
-Releases: [docs/RELEASING.md](docs/RELEASING.md).
