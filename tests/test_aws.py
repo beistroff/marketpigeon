@@ -13,6 +13,7 @@ from botocore.exceptions import (
 from moto import mock_aws
 
 from marketpigeon import aws, log
+from marketpigeon.config import get_settings
 
 
 @pytest.fixture
@@ -82,10 +83,22 @@ def test_client_without_credentials_is_not_cached(no_credentials, monkeypatch):
 
 def test_keys_are_off_and_aws_untouched_until_asked_for(monkeypatch):
     monkeypatch.delenv("SENTINEL_KEYS", raising=False)
+    monkeypatch.delenv("CMC_API_KEY", raising=False)
     monkeypatch.setattr(aws, "client", lambda service: pytest.fail("AWS was contacted"))
-    with pytest.raises(aws.SecretError, match="SENTINEL_KEYS=ssm") as exc:
+    with pytest.raises(aws.SecretError, match="set CMC_API_KEY, or SENTINEL_KEYS=ssm") as exc:
         aws.get_secret("cmc_api_key")
     assert exc.value.transient is False
+
+
+def test_key_from_the_environment_unless_ssm_is_set(ssm, monkeypatch):
+    ssm.put_parameter(Name="/sentinel/cmc_api_key", Value="from-ssm", Type="SecureString")
+    monkeypatch.setenv("CMC_API_KEY", " from-env\n")  # pasted with a space and a line break
+    assert aws.get_secret("cmc_api_key") == "from-ssm"
+
+    aws.clear_cache()
+    monkeypatch.delenv("SENTINEL_KEYS")
+    get_settings.cache_clear()
+    assert aws.get_secret("cmc_api_key") == "from-env"
 
 
 def test_unknown_name_rejected_before_any_aws_call():

@@ -100,7 +100,7 @@ class Settings(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     region: str = "us-east-1"
-    # "ssm" reads the API keys from AWS. Unset, no key is looked for anywhere.
+    # "ssm" reads the API keys from AWS. Unset, from CMC_API_KEY and NEWSAPI_KEY.
     keys: Literal["ssm"] | None = None
     real_table: str = "sentinel-real"
     sim_table: str = "sentinel-sim"
