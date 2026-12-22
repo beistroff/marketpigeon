@@ -49,7 +49,10 @@ class Result:
 def check_dynamodb() -> str:
     settings = get_settings()
     dynamodb = aws.client("dynamodb")
-    for table in (settings.real_table, settings.sim_table):
+    tables = [settings.sim_table]
+    if settings.journal == "dynamodb":
+        tables.append(settings.real_table)
+    for table in tables:
         status = dynamodb.describe_table(TableName=table)["Table"]["TableStatus"]
         if status != "ACTIVE":
             raise CheckFailed(f"{table} is {status}", transient=True)

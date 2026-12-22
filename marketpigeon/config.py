@@ -111,6 +111,8 @@ class Settings(BaseModel):
     exchanges: tuple[Exchange, ...] = ("okx", "kraken")
     candle_cache_s: float = 300.0
     cache_dir: Path = Path("~/.cache/sentinel").expanduser()
+    # Real trades, positions and cash: a .json file here, or "dynamodb" for ``real_table``.
+    journal: str = Field(default="~/sentinel/real-portfolio.json", pattern=r"^dynamodb$|\.json$")
     # Paper portfolios, one JSON file per book.
     paper_dir: Path = Path("~/sentinel/paper").expanduser()
     fomc_decisions: tuple[date, ...] = FOMC_DECISIONS
@@ -128,6 +130,7 @@ ENV_VARS = {
     "sim_table": "SENTINEL_SIM_TABLE",
     "log_level": "SENTINEL_LOG_LEVEL",
     "cache_dir": "SENTINEL_CACHE_DIR",
+    "journal": "SENTINEL_JOURNAL",
     "paper_dir": "SENTINEL_PAPER_DIR",
 }
 

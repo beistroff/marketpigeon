@@ -27,6 +27,7 @@ from marketpigeon.portfolio.paper import PaperError
 from marketpigeon.portfolio.service import JournalError
 from marketpigeon.predict import journal, scorer
 from marketpigeon.predict.journal import PredictError
+from marketpigeon.store.local import JournalFileError
 from marketpigeon.store.real import VersionConflict
 
 FORMAT = click.option(
@@ -80,6 +81,7 @@ def _source_errors(command: Callable[..., Any]) -> Callable[..., Any]:
             SourceError,
             aws.SecretError,
             JournalError,
+            JournalFileError,
             PaperError,
             VersionConflict,
             WatchError,
@@ -367,7 +369,7 @@ def predict_export(days: int, fmt: str) -> None:
 
 @cli.group()
 def trade() -> None:
-    """The trade journal."""
+    """The journal of your REAL trades (simulated ones: pigeon paper)."""
 
 
 @trade.command("add")
@@ -397,7 +399,7 @@ def trade_add(
 
 @cli.group()
 def portfolio() -> None:
-    """Cash and positions from the trade journal."""
+    """Your REAL cash and positions, from the trade journal."""
 
 
 @portfolio.command("summary")

@@ -19,7 +19,9 @@ from typing import Any
 
 from ulid import ULID
 
-from marketpigeon.store.real import BaselineRepo, Position, PositionRepo, TradeRepo, trade_item
+from marketpigeon.config import get_settings
+from marketpigeon.store import local, real
+from marketpigeon.store.real import Position, trade_item
 
 ZERO = Decimal(0)
 EPSILON = Decimal("1e-9")
@@ -29,6 +31,11 @@ SYMBOL = re.compile(r"[A-Z0-9]{1,15}")
 
 class JournalError(RuntimeError):
     """A trade the journal cannot take (bad symbol, selling more than is held)."""
+
+
+def _store() -> Any:
+    """Where the journal lives: DynamoDB or the JSON file. Both have the same classes."""
+    return real if get_settings().journal == "dynamodb" else local
 
 
 def _round(value: Decimal) -> Decimal:
@@ -67,7 +74,7 @@ def record_trade(
     qty, price, fee = _round(qty), _round(price), _round(fee)
     if qty <= 0 or price <= 0 or fee < 0:
         raise JournalError("qty and price must be positive and fee not negative")
-    before = PositionRepo().get(symbol)
+    before = _store().PositionRepo().get(symbol)
     now = _now()
     realised = ZERO
     if side == "BUY":
@@ -100,7 +107,7 @@ def record_trade(
     realised = _round(realised)
     trade_id = str(ULID())
     trade = trade_item(trade_id, now, symbol, side, qty, price, fee, venue, note, source)
-    TradeRepo().add(trade, after, before.version if before else None)
+    _store().TradeRepo().add(trade, after, before.version if before else None)
     return {
         "trade_id": trade_id,
         "symbol": symbol,
@@ -117,7 +124,7 @@ def set_baseline(usdt: Decimal, *, replace: bool = False) -> dict[str, Any]:
     """Set the starting cash, once. ``replace`` overwrites it and reports the old value."""
     if usdt < 0:
         raise JournalError("starting cash must not be negative")
-    repo = BaselineRepo()
+    repo = _store().BaselineRepo()
     old = repo.get()
     if old and not replace:
         raise JournalError(
@@ -142,8 +149,8 @@ class Summary:
 
 
 def summary() -> Summary:
-    positions = PositionRepo().list()
-    baseline = BaselineRepo().get()
+    positions = _store().PositionRepo().list()
+    baseline = _store().BaselineRepo().get()
     invested = sum((p.cost_basis for p in positions), ZERO)
     realised = sum((p.realised_pnl for p in positions), ZERO)
     held = sorted((p for p in positions if p.qty > 0), key=lambda p: -p.cost_basis)

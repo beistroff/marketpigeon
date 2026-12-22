@@ -1,6 +1,6 @@
 # AWS setup
 
-Keys are read from SSM Parameter Store, and the trade journal, watches and predictions are stored in DynamoDB. You need an AWS account, the [AWS CLI](https://aws.amazon.com/cli/) and credentials in one of the usual places (a profile, environment variables or an instance role). At this size both normally cost next to nothing; check the current AWS prices.
+Keys are read from SSM Parameter Store, and watches and predictions are stored in DynamoDB. The trade journal is a local file unless you set `SENTINEL_JOURNAL=dynamodb`. You need an AWS account, the [AWS CLI](https://aws.amazon.com/cli/) and credentials in one of the usual places (a profile, environment variables or an instance role). At this size both normally cost next to nothing; check the current AWS prices.
 
 The region is `us-east-1` unless `AWS_REGION` says otherwise. Create everything in the same one.
 
