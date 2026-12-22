@@ -203,6 +203,6 @@ def test_keys_never_leak(aws_ready, cmc, monkeypatch, scenario, fmt):
 
 @pytest.mark.live
 def test_live_instance_is_ready():
-    """Real AWS and APIs; run under aws-vault with: pytest -m live."""
+    """Real AWS and APIs; run under aws-vault, SENTINEL_KEYS=ssm: pytest -m live."""
     results = health.run()
     assert all(r.ok for r in results), [(r.name, r.detail) for r in results]

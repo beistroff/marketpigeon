@@ -1,8 +1,20 @@
 # AWS setup
 
-Keys are read from SSM Parameter Store, and watches and predictions are stored in DynamoDB. The trade journal is a local file unless you set `SENTINEL_JOURNAL=dynamodb`. You need an AWS account, the [AWS CLI](https://aws.amazon.com/cli/) and credentials in one of the usual places (a profile, environment variables or an instance role). At this size both normally cost next to nothing; check the current AWS prices.
+Watches and predictions are stored in DynamoDB. Two settings turn on the rest: `SENTINEL_KEYS=ssm` reads the API keys from SSM Parameter Store, and `SENTINEL_JOURNAL=dynamodb` keeps the trade journal in DynamoDB instead of a local file. You need an AWS account, the [AWS CLI](https://aws.amazon.com/cli/) and credentials in one of the usual places (a profile, environment variables or an instance role). At this size both normally cost next to nothing; check the current AWS prices.
 
 The region is `us-east-1` unless `AWS_REGION` says otherwise. Create everything in the same one.
+
+## Credentials
+
+On your own computer, keep the AWS credentials in [aws-vault](https://github.com/ByteNess/aws-vault) instead of a plain-text file: it stores them in the macOS Keychain or Windows Credential Manager and hands them to one command at a time.
+
+```bash
+aws-vault add pigeon    # asks for the access key and the secret
+export SENTINEL_KEYS=ssm    # PowerShell: $env:SENTINEL_KEYS='ssm'
+aws-vault exec pigeon -- pigeon snapshot BTC --format telegram
+```
+
+Give the AWS user only the [permissions](#permissions) below.
 
 ## Keys
 

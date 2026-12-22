@@ -100,6 +100,8 @@ class Settings(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     region: str = "us-east-1"
+    # "ssm" reads the API keys from AWS. Unset, no key is looked for anywhere.
+    keys: Literal["ssm"] | None = None
     real_table: str = "sentinel-real"
     sim_table: str = "sentinel-sim"
     # WARNING keeps CLI calls quiet.
@@ -126,6 +128,7 @@ class Settings(BaseModel):
 # Environment variable for each overridable field.
 ENV_VARS = {
     "region": "AWS_REGION",
+    "keys": "SENTINEL_KEYS",
     "real_table": "SENTINEL_REAL_TABLE",
     "sim_table": "SENTINEL_SIM_TABLE",
     "log_level": "SENTINEL_LOG_LEVEL",

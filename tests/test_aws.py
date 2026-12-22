@@ -80,6 +80,14 @@ def test_client_without_credentials_is_not_cached(no_credentials, monkeypatch):
     assert aws.client("ssm") is aws.client("ssm")
 
 
+def test_keys_are_off_and_aws_untouched_until_asked_for(monkeypatch):
+    monkeypatch.delenv("SENTINEL_KEYS", raising=False)
+    monkeypatch.setattr(aws, "client", lambda service: pytest.fail("AWS was contacted"))
+    with pytest.raises(aws.SecretError, match="SENTINEL_KEYS=ssm") as exc:
+        aws.get_secret("cmc_api_key")
+    assert exc.value.transient is False
+
+
 def test_unknown_name_rejected_before_any_aws_call():
     with pytest.raises(ValueError, match="unknown secret 'cmc_key'"):
         aws.get_secret("cmc_key")
