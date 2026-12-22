@@ -7,12 +7,12 @@ Numbers are saved as text, so every decimal stays exact.
 from __future__ import annotations
 
 import json
-import os
 from dataclasses import asdict
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from marketpigeon import files
 from marketpigeon.config import get_settings
 from marketpigeon.store.real import Baseline, Position, VersionConflict
 
@@ -42,12 +42,7 @@ def _load() -> dict[str, Any]:
 # shortcut: no lock, so of two trades saved at the same moment only the later one stays;
 # one person types trades in. Add a lock file if a journal gets more writers.
 def _save(state: dict[str, Any]) -> None:
-    path = _path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(f".{os.getpid()}.tmp")
-    text = json.dumps(state, indent=1, ensure_ascii=False, default=_text)
-    tmp.write_text(text, encoding="utf-8")
-    tmp.replace(path)  # atomic, so a crash never leaves half a journal
+    files.save(_path(), json.dumps(state, indent=1, ensure_ascii=False, default=_text))
 
 
 def _text(value: Decimal) -> str:

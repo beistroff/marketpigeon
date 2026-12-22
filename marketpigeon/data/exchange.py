@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -28,7 +27,7 @@ from typing import Any, Literal
 
 import requests
 
-from marketpigeon import net
+from marketpigeon import files, net
 from marketpigeon.config import Exchange, get_settings
 from marketpigeon.data import MALFORMED, SourceError
 
@@ -225,9 +224,6 @@ def _write_cache(path: Path, result: Candles, rows: list[list[float]]) -> None:
         "rows": rows,
     }
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(f".{os.getpid()}.tmp")
-        tmp.write_text(json.dumps(cached), encoding="utf-8")
-        tmp.replace(path)
+        files.save(path, json.dumps(cached))
     except OSError as exc:
         log.warning("candle cache not written", extra={"error": type(exc).__name__})
