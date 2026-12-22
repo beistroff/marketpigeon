@@ -7,6 +7,7 @@ skipped and named in ``Feeds.failed``; only when every feed fails is it an error
 
 from __future__ import annotations
 
+import io
 import logging
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -86,7 +87,8 @@ def _read(name: str, url: str) -> list[Item]:
     response = net.session("rss").get(url, timeout=TIMEOUT_S)
     if response.status_code != 200:
         raise SourceError(f"RSS {name}: HTTP {response.status_code}")
-    parsed = feedparser.parse(response.content)
+    # As a stream: given plain bytes, feedparser would open a file if the reply were a path.
+    parsed = feedparser.parse(io.BytesIO(response.content))
     # No version: no RSS or Atom found (e.g. a maintenance page).
     if not parsed.get("version"):  # an empty body has no such key
         raise SourceError(f"RSS {name}: not a feed")
