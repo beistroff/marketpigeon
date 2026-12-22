@@ -1,10 +1,10 @@
 """AWS access: shared boto3 clients and API keys from SSM Parameter Store.
 
 Clients use short timeouts and boto3's standard retry mode. Keys are SecureString
-parameters under ``/sentinel/``; each is read on first use, cached for the life of the
-process and registered with ``log.redact``. Never pass a key as a CLI argument or an
-environment variable, print it or put it in a URL; send it in a request header
-(``marketpigeon.net.KEY_HEADERS``).
+parameters under ``/sentinel/``, read only when the ``keys`` setting is "ssm"; each is read
+on first use, cached for the life of the process and registered with ``log.redact``. Never
+pass a key as a CLI argument or an environment variable, print it or put it in a URL; send it
+in a request header (``marketpigeon.net.KEY_HEADERS``).
 """
 
 from __future__ import annotations
@@ -130,6 +130,8 @@ def clear_cache() -> None:
 
 
 def _fetch(path: str) -> str:
+    if get_settings().keys != "ssm":
+        raise SecretError(f"no key: set SENTINEL_KEYS=ssm to read {path} from AWS (docs/aws.md)")
     # Messages carry error codes only: AWS messages can hold account ids and role ARNs.
     try:
         parameter = client("ssm").get_parameter(Name=path, WithDecryption=True)["Parameter"]

@@ -174,7 +174,7 @@ def test_keys_never_leak(apis, monkeypatch, command, failing):
     assert apis.keys.news not in everything
 
 
-# --- live smoke tests (opt-in: pytest -m live, under aws-vault) ------------------------
+# --- live smoke tests (opt-in: pytest -m live, under aws-vault, SENTINEL_KEYS=ssm) -----
 
 
 @pytest.mark.live

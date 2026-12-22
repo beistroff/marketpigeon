@@ -72,7 +72,7 @@ Every group and command explains itself: `pigeon -h`, `pigeon watch add -h`.
 | The trade journal (`trade`, `portfolio`) | Nothing: one JSON file on your computer. Or the DynamoDB table `sentinel-real` |
 | Watches and predictions (`watch`, `predict`) | The DynamoDB table `sentinel-sim` |
 
-For now the keys are read from AWS SSM Parameter Store, and watches and predictions live in DynamoDB: [docs/aws.md](docs/aws.md) sets both up in a few commands. Keys from your own machine are planned.
+`pigeon` does not touch AWS until you ask for it. `SENTINEL_KEYS=ssm` reads the two keys from AWS SSM Parameter Store; `watch`, `predict` and `health` use DynamoDB when you run them. [docs/aws.md](docs/aws.md) sets both up in a few commands. Without a key, the commands that need one say so and the rest work.
 
 `pigeon health` checks the CoinMarketCap key and the tables, and exits 1 if something is not ready.
 
@@ -82,6 +82,7 @@ Set an environment variable to override a default. `pigeon config show` prints w
 
 | Variable | Default | What it is |
 | --- | --- | --- |
+| `SENTINEL_KEYS` | not set: no keys | `ssm` reads the CoinMarketCap and NewsAPI keys from AWS |
 | `AWS_REGION` | `us-east-1` | Region of the tables and keys |
 | `SENTINEL_JOURNAL` | `~/sentinel/real-portfolio.json` | Your real trades, positions and starting cash: a `.json` file, or `dynamodb` |
 | `SENTINEL_REAL_TABLE` | `sentinel-real` | The journal's table when `SENTINEL_JOURNAL` is `dynamodb` |
