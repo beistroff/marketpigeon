@@ -1,1 +1,3 @@
 * text=auto
+# Fills in the version for installs from a GitHub zip (setuptools-scm).
+.git_archival.txt export-subst
