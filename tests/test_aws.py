@@ -61,9 +61,9 @@ def test_missing_parameter_is_not_transient(ssm):
 
 
 def test_plain_string_rejected_without_echoing_value(ssm):
-    ssm.put_parameter(Name="/my/keys/newsapi_key", Value="plain-test-value", Type="String")
+    ssm.put_parameter(Name="/my/keys/cmc_api_key", Value="plain-test-value", Type="String")
     with pytest.raises(aws.SecretError, match="must be a SecureString") as exc:
-        aws.get_secret("newsapi_key")
+        aws.get_secret("cmc_api_key")
     assert "plain-test-value" not in str(exc.value)
 
 

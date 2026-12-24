@@ -30,7 +30,6 @@ class MinIntervals(BaseModel):
 
     cmc: float = 2.0  # CoinMarketCap Basic: 30 requests per minute
     feargreed: float = 1.0  # alternative.me: 60 requests per minute
-    newsapi: float = 1.0  # no command calls it: for code that imports this package
     okx: float = 0.05  # OKX public market data: 40 candle requests per 2 s per IP
     kraken: float = 1.0  # Kraken public API: about 1 request per second
     rss: float = 0.0  # news feeds on different sites, each read once per call
@@ -100,7 +99,7 @@ class Settings(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     region: str = "us-east-1"
-    # The API keys' path in AWS SSM, such as "/my/keys/". Unset: CMC_API_KEY and so on.
+    # The API keys' path in AWS SSM, such as "/my/keys/". Unset: variables such as CMC_API_KEY.
     keys: str | None = None
     real_table: str = "sentinel-real"
     sim_table: str = "sentinel-sim"

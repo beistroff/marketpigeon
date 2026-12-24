@@ -32,7 +32,6 @@ from marketpigeon.config import get_settings
 NAMES = frozenset(
     {
         "cmc_api_key",
-        "newsapi_key",
         "gemini_api_key",
         "anthropic_api_key",
         "deepseek_api_key",
