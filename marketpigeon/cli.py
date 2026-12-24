@@ -287,7 +287,7 @@ def watch_add(
     until: str | None,
     fmt: str,
 ) -> None:
-    """Watch a level; your Telegram gets one alert when it is reached, or when its time ends.
+    """Watch a level; `watch check` reports it once, when it is reached or its time ends.
 
     \b
     Example:

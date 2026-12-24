@@ -65,7 +65,8 @@ def test_a_plain_word_is_not_a_coin_name():
 
 def test_coin_names_without_cmc_fall_back_to_config(apis):
     apis.cmc.routes["/v1/cryptocurrency/listings/latest"] = (500, {})
-    assert (news_rss.coin_names("SOL"), news_rss.coin_names("BTC")) == ((), ("Bitcoin",))
+    # "Avalanche" is an ordinary word, so without CMC only the ticker counts.
+    assert (news_rss.coin_names("SOL"), news_rss.coin_names("AVAX")) == (("Solana",), ())
 
 
 def test_world_news_once_per_title_without_removed_articles(apis):

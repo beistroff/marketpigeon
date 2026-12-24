@@ -16,7 +16,7 @@ from time import monotonic, sleep
 from typing import Any
 
 import requests
-from botocore.exceptions import BotoCoreError, ClientError
+from botocore.exceptions import BotoCoreError, ClientError, NoCredentialsError
 
 from marketpigeon import aws, net
 from marketpigeon.config import get_settings
@@ -48,7 +48,12 @@ class Result:
 
 def check_dynamodb() -> str:
     settings = get_settings()
-    dynamodb = aws.client("dynamodb")
+    try:
+        dynamodb = aws.client("dynamodb")
+    except NoCredentialsError:
+        if settings.keys or settings.journal == "dynamodb":  # AWS is in use: a real fault
+            raise
+        return "not set up (only watches and predictions need it)"
     tables = [settings.sim_table]
     if settings.journal == "dynamodb":
         tables.append(settings.real_table)

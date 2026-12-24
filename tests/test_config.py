@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
@@ -33,6 +35,11 @@ def test_unknown_log_level_rejected():
 @pytest.mark.parametrize("path", ["/my/keys/", "/my/keys"])
 def test_keys_path_with_or_without_the_final_slash(path):
     assert load({"SENTINEL_KEYS": path}).keys == "/my/keys/"
+
+
+def test_home_folder_in_a_path_is_expanded():
+    settings = load({"SENTINEL_PAPER_DIR": "~/p", "SENTINEL_CACHE_DIR": "~/c"})
+    assert (settings.paper_dir, settings.cache_dir) == (Path.home() / "p", Path.home() / "c")
 
 
 def test_settings_are_frozen():
