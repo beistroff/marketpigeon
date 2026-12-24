@@ -27,8 +27,8 @@ from botocore.exceptions import ConnectionError as BotoConnectionError
 from marketpigeon import log
 from marketpigeon.config import get_settings
 
-# The parameters that may be read. The commands use the first two; the model keys are for code
-# that imports this package.
+# The parameters that may be read. The commands use the first; the others are for code that
+# imports this package.
 NAMES = frozenset(
     {
         "cmc_api_key",

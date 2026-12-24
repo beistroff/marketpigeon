@@ -1,14 +1,15 @@
 """Headlines from free crypto news feeds (RSS, no key).
 
-Unlike NewsAPI's free plan these are minutes old, not a day. Feeds are read in parallel
-and merged: newest first, each link once, the last 24 h only. A feed that fails is
-skipped and named in ``Feeds.failed``; only when every feed fails is it an error.
+These are minutes old. Feeds are read in parallel and merged: newest first, each link
+once, the last 24 h only. A feed that fails is skipped and named in ``Feeds.failed``;
+only when every feed fails is it an error.
 """
 
 from __future__ import annotations
 
 import io
 import logging
+import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -18,15 +19,22 @@ import feedparser
 
 from marketpigeon import net
 from marketpigeon.config import get_settings
-from marketpigeon.data import SourceError
-from marketpigeon.data.newsapi import Headline, coin_names, names_coin
+from marketpigeon.data import SourceError, cmc
 
+RENAMED = re.compile(r"^(.+?) \(prev\. (.+)\)$")
 WINDOW = timedelta(hours=24)
 # Feeds are optional extras: give up sooner than the 10 s default so one slow feed does
 # not hold up the whole snapshot.
 TIMEOUT_S = 5
 
 log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class Headline:
+    title: str
+    source: str
+    url: str
 
 
 @dataclass(frozen=True)
@@ -101,6 +109,26 @@ def _read(name: str, url: str) -> list[Item]:
             published = datetime(*stamp[:6], tzinfo=UTC)
             items.append(Item(Headline(title=title, source=name, url=link), published))
     return items
+
+
+def coin_names(ticker: str) -> tuple[str, ...]:
+    """The coin's CMC name plus its extra aliases in config (``Ether``, ``Ripple``). A
+    renamed coin's CMC name ("Gram (prev. Toncoin)") gives both names."""
+    name = cmc.names().get(ticker)
+    renamed = RENAMED.match(name) if name else None
+    found = (
+        *(renamed.groups() if renamed else (name,)),
+        *get_settings().coin_names.get(ticker, ()),
+    )
+    return tuple(dict.fromkeys(n for n in found if n and n != ticker))
+
+
+def names_coin(title: str, ticker: str, names: tuple[str, ...]) -> bool:
+    """Does the title name the coin? The ticker and the names count only as written ("SOL",
+    "Sky"), so a plain word ("sky-high") is not a coin."""
+    if re.search(rf"\b{re.escape(ticker)}\b", title):
+        return True
+    return any(re.search(rf"\b{re.escape(name)}\b", title) for name in names)
 
 
 def plain_link(url: str) -> str:

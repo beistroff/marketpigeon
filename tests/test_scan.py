@@ -55,7 +55,6 @@ def test_scan_one_row_per_coin_within_budget(top50):
     out = _run()
     data = json.loads(out)
     assert len(out) < MAX_CHARS
-    assert top50.news.seen == []  # NewsAPI is not asked: its quota is for the snapshot
     # The same BTC block as the snapshot's (which also has CMC's dominance).
     snapshot_btc = json.loads(CliRunner().invoke(cli, ["snapshot", "BTC"]).stdout)["btc"]
     assert data["btc"] == {**snapshot_btc, "dominance": None}
@@ -118,7 +117,6 @@ def test_brief_ranks_movers_and_puts_major_news_first(trending, monkeypatch):
 
     assert result.exit_code == 0, result.output
     data = json.loads(result.stdout)
-    assert trending.news.seen == []  # NewsAPI's quota is for chat
     assert data["btc"]["btc"]["regime"] == "risk_on" and "levels" not in data["btc"]
     assert [row[0] for row in data["coins"]] == ["ZEC", "BTC", "XRP", "SOL"]
     assert data["coins"][0] == ["ZEC", "ZEC coin", 12.6, -3.4, 0.1]

@@ -30,7 +30,7 @@ class MinIntervals(BaseModel):
 
     cmc: float = 2.0  # CoinMarketCap Basic: 30 requests per minute
     feargreed: float = 1.0  # alternative.me: 60 requests per minute
-    newsapi: float = 1.0  # NewsAPI.org developer plan: 100 requests per day
+    newsapi: float = 1.0  # no command calls it: for code that imports this package
     okx: float = 0.05  # OKX public market data: 40 candle requests per 2 s per IP
     kraken: float = 1.0  # Kraken public API: about 1 request per second
     rss: float = 0.0  # news feeds on different sites, each read once per call
@@ -60,8 +60,8 @@ COIN_NAMES: dict[str, tuple[str, ...]] = {
     "BNB": ("Binance Coin",),
 }
 
-# Free crypto news feeds (no key, minutes old, unlike NewsAPI's free plan), by the name
-# shown as a headline's source. Valid RSS 2.0 on 2026-10-17 (CryptoSlate on 2026-12-15).
+# Free crypto news feeds (no key, minutes old), by the name shown as a headline's source.
+# Valid RSS 2.0 on 2026-10-17 (CryptoSlate on 2026-12-15).
 NEWS_FEEDS: dict[str, str] = {
     "CoinDesk": "https://www.coindesk.com/arc/outboundfeeds/rss/",
     "Cointelegraph": "https://cointelegraph.com/rss",
@@ -100,7 +100,7 @@ class Settings(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     region: str = "us-east-1"
-    # The API keys' path in AWS SSM, such as "/my/keys/". Unset: CMC_API_KEY and NEWSAPI_KEY.
+    # The API keys' path in AWS SSM, such as "/my/keys/". Unset: CMC_API_KEY and so on.
     keys: str | None = None
     real_table: str = "sentinel-real"
     sim_table: str = "sentinel-sim"

@@ -17,7 +17,7 @@ from marketpigeon.views.alerts import (
     watch_removed,
 )
 from marketpigeon.views.common import View
-from marketpigeon.views.market import brief, candles, news, overview, scan, snapshot, world_news
+from marketpigeon.views.market import brief, candles, overview, scan, snapshot
 from marketpigeon.views.portfolio import (
     baseline_set,
     paper_report,
@@ -39,7 +39,6 @@ __all__ = [
     "baseline_set",
     "brief",
     "candles",
-    "news",
     "news_alerted",
     "overview",
     "paper_report",
@@ -58,5 +57,4 @@ __all__ = [
     "watch_checked",
     "watch_list",
     "watch_removed",
-    "world_news",
 ]

@@ -1,4 +1,4 @@
-"""Market commands: overview, news, scan, brief, candles and the coin snapshot."""
+"""Market commands: overview, scan, brief, candles and the coin snapshot."""
 
 from __future__ import annotations
 
@@ -8,14 +8,13 @@ from typing import Any
 
 from marketpigeon import config
 from marketpigeon.alerts import news as alerts_news
-from marketpigeon.data import SourceError, cmc, exchange, feargreed, news_rss, newsapi, stocks
+from marketpigeon.data import SourceError, cmc, exchange, feargreed, news_rss, stocks
 from marketpigeon.signals import scan as signals_scan
 from marketpigeon.signals import schema
 from marketpigeon.signals import snapshot as signals_snapshot
 from marketpigeon.signals.indicators import pct
 from marketpigeon.signals.snapshot import rounded, sig
 from marketpigeon.views.common import (
-    TELEGRAM_MAX_LINES,
     View,
     _lines,
     _pct,
@@ -27,7 +26,6 @@ from marketpigeon.views.common import (
 
 BRIEF_HEADLINES = 10
 BRIEF_WORLD = 5  # world headlines in the brief
-NO_NEWS = "no relevant headlines"
 
 log = logging.getLogger(__name__)
 
@@ -44,37 +42,6 @@ def overview(symbols: list[str]) -> View:
         data["unknown_symbols"] = unknown
     lines = [_market_line(market)]
     lines += [f"{c.symbol} {_usd(c.price)} ({_pct(c.change_24h)} 24h)" for c in coins.values()]
-    return View(data, _lines(lines))
-
-
-def news(symbol: str, limit: int) -> View:
-    """The coin's most read headlines of 14 days; the agent judges their sentiment."""
-    items = newsapi.headlines(symbol, limit)
-    label = f"{symbol.upper()} news, {newsapi.COIN_DAYS} days"
-    return _headlines({"symbol": symbol.upper(), "days": newsapi.COIN_DAYS}, label, items)
-
-
-def world_news(limit: int) -> View:
-    """The most read world news of 3 days that moves markets beyond crypto."""
-    items = newsapi.world(limit)
-    label = f"World news, {newsapi.WORLD_DAYS} days"
-    return _headlines({"days": newsapi.WORLD_DAYS}, label, items)
-
-
-def _headlines(data: dict[str, Any], label: str, items: list[newsapi.Headline]) -> View:
-    head = f"{label}, most read first (about 24 h delayed)"
-    data = {
-        **data,
-        "delayed_24h": True,
-        "headlines": [{"title": h.title, "source": h.source, "url": h.url} for h in items],
-    }
-    if not items:
-        data["note"] = NO_NEWS
-        return View(data, f"{head}: {NO_NEWS}")
-    shown = items[: TELEGRAM_MAX_LINES - 1]
-    more = f", {len(shown)} shown" if len(shown) < len(items) else ""
-    lines = [f"{head}: {len(items)}{more}"]
-    lines += [f"- {_short(h.title)} ({h.source})" for h in shown]
     return View(data, _lines(lines))
 
 
@@ -116,12 +83,9 @@ def brief(limit: int) -> View:
     the top coins by 24 h change, the crypto feeds' newest headlines (major events first,
     flagged like the news alert's), the US stock indexes' move and the newest world
     headlines, and BTC's levels with their distance from the price."""
-    snap = signals_snapshot.build("BTC", popular_news=False)
+    snap = signals_snapshot.build("BTC")
     data: dict[str, Any] = {
-        "btc": snap.model_dump(
-            mode="json",
-            exclude={"schema_version", "coin_news", "news_delayed_24h", "levels", "setup"},
-        ),
+        "btc": snap.model_dump(mode="json", exclude={"schema_version", "levels", "setup"}),
         "levels": _brief_levels(snap),
     }
     try:
@@ -138,7 +102,7 @@ def brief(limit: int) -> View:
         [c.symbol, c.name, rounded(c.change_24h), rounded(c.change_7d), round(c.vol_mc, 3)]
         for c in coins
     ]
-    major: list[newsapi.Headline] = []
+    major: list[news_rss.Headline] = []
     try:
         feeds = news_rss.recent(datetime.fromisoformat(snap.as_of))
         items = [i.headline for i in feeds.items]  # newest first
