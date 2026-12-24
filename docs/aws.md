@@ -1,6 +1,6 @@
 # AWS setup
 
-Watches and predictions are stored in DynamoDB. Two settings turn on the rest: `SENTINEL_KEYS` is the SSM Parameter Store path that holds your CoinMarketCap key (any path you like, `/my/keys/` below), and `SENTINEL_JOURNAL=dynamodb` keeps the trade journal in DynamoDB instead of a local file. You need an AWS account, the [AWS CLI](https://aws.amazon.com/cli/) and credentials in one of the usual places (a profile, environment variables or an instance role). At this size both normally cost next to nothing; check the current AWS prices.
+Watches and predictions are stored in DynamoDB. Two settings turn on the rest: `SENTINEL_KEYS` is the SSM Parameter Store path that holds your API keys (any path you like, `/my/keys/` below), and `SENTINEL_JOURNAL=dynamodb` keeps the trade journal in DynamoDB instead of a local file. You need an AWS account, the [AWS CLI](https://aws.amazon.com/cli/) and credentials in one of the usual places (a profile, environment variables or an instance role). At this size both normally cost next to nothing; check the current AWS prices.
 
 The region is `us-east-1` unless `AWS_REGION` says otherwise. Create everything in the same one.
 
@@ -23,6 +23,7 @@ Give the AWS user only the [permissions](#permissions) below.
 | Parameter | Where from | Used by |
 | --- | --- | --- |
 | `/my/keys/cmc_api_key` | [CoinMarketCap](https://coinmarketcap.com/api/), free Basic plan | `market overview`, `scan`, `brief`, the market block of `snapshot`, `paper buy` |
+| `/my/keys/newsapi_key` | [NewsAPI](https://newsapi.org/), free Developer plan. Leave it out if you don't want it | `news long`, `news world`, `coin_news` in `snapshot` |
 
 Store a key as a `SecureString` without leaving it in the shell history:
 

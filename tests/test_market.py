@@ -1,10 +1,11 @@
 import json
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from click.testing import CliRunner
 
 from marketpigeon.cli import cli
-from marketpigeon.data import cmc, feargreed, news_rss
+from marketpigeon.data import cmc, feargreed, news_rss, newsapi
 
 # The `apis` fixture (conftest.py) serves the recorded fixtures from local servers.
 QUOTES = "/v1/cryptocurrency/quotes/latest"
@@ -39,6 +40,19 @@ def test_global_metrics_tolerate_missing_fields(apis):
     assert cmc.global_metrics() == cmc.Market(None, None, None)
 
 
+def test_news_asks_for_ticker_and_name_and_drops_unrelated_titles(apis):
+    items = newsapi.headlines("SOL", limit=3)
+    # "Puerta del Sol" is dropped: the ticker counts only in capitals.
+    assert [h.source for h in items] == ["Example Wire", "Example Markets"]
+    request = apis.news.seen[0]
+    query = parse_qs(urlsplit(request.path).query)
+    # "Solana" is CMC's name for SOL (the listing fixture).
+    terms = '("SOL" OR "Solana") AND (crypto OR cryptocurrency OR blockchain OR token)'
+    assert (query["q"], query["language"], query["sortBy"]) == ([terms], ["en"], ["popularity"])
+    assert request.headers["X-Api-Key"] == apis.keys.news
+    assert apis.keys.news not in request.path
+
+
 def test_renamed_coin_keeps_both_names(apis, monkeypatch):
     monkeypatch.setattr(cmc, "names", lambda: {"GRAM": "Gram (prev. Toncoin)"})
     assert news_rss.coin_names("GRAM") == ("Gram", "Toncoin")
@@ -52,6 +66,27 @@ def test_a_plain_word_is_not_a_coin_name():
 def test_coin_names_without_cmc_fall_back_to_config(apis):
     apis.cmc.routes["/v1/cryptocurrency/listings/latest"] = (500, {})
     assert (news_rss.coin_names("SOL"), news_rss.coin_names("BTC")) == ((), ("Bitcoin",))
+
+
+def test_world_news_once_per_title_without_removed_articles(apis):
+    story = {"source": {"name": "Example Wire"}, "title": "Fed holds rates", "url": "u1"}
+    copy = {**story, "source": {"name": "Example Copy"}, "url": "u2"}
+    removed = {"source": {"name": "[Removed]"}, "title": "[Removed]", "url": "u3"}
+    others = [{**story, "title": f"Story {i}", "url": f"s{i}"} for i in range(5)]
+    apis.news.routes["/v2/everything"] = (
+        200,
+        {},
+        {"status": "ok", "articles": [story, copy, removed, *others]},
+    )
+    lines = _run("news", "world", "--format", "telegram").stdout.strip().splitlines()
+    # 5 of 6 distinct stories (the default limit); Telegram has room for 4 under the head.
+    assert lines == [
+        "World news, 3 days, most read first (about 24 h delayed): 5, 4 shown",
+        "- Fed holds rates (Example Wire)",
+        *[f"- Story {i} (Example Wire)" for i in range(3)],
+    ]
+    query = parse_qs(urlsplit(apis.news.seen[0].path).query)
+    assert (query["q"], query["searchIn"]) == ([newsapi.WORLD_QUERY], ["title"])
 
 
 # --- commands --------------------------------------------------------------------------
@@ -100,6 +135,19 @@ def test_weekly_candles_cover_two_years(trending):
     assert (len(data["candles"]), data["last_open"], data["high"]["price"]) == (104, True, 101.0)
 
 
+def test_news_telegram(apis):
+    result = _run("news", "long", "SOL", "--format", "telegram")
+    lines = result.stdout.strip().splitlines()
+    assert lines[0] == "SOL news, 14 days, most read first (about 24 h delayed): 2"
+    assert len(lines) <= 5
+
+
+def test_news_says_when_nothing_is_relevant(apis):
+    apis.news.routes["/v2/everything"] = (200, {}, {"status": "ok", "articles": []})
+    data = _json(_run("news", "long", "SOL"))
+    assert (data["headlines"], data["note"]) == ([], "no relevant headlines")
+
+
 def test_source_error_is_one_json_line_and_exit_1(apis):
     apis.cmc.routes[QUOTES] = CMC_INVALID_KEY
     result = _run("market", "overview", "--symbol", "BTC")
@@ -108,16 +156,22 @@ def test_source_error_is_one_json_line_and_exit_1(apis):
     assert error == f"CMC {QUOTES}: HTTP 401, error 1001"
 
 
-# JSON and telegram share the same error and log paths.
+# One command per keyed source; JSON and telegram share the same error and log paths.
 @pytest.mark.parametrize("failing", [False, True])
-def test_keys_never_leak(apis, monkeypatch, failing):
+@pytest.mark.parametrize(
+    "command", [["market", "overview", "--symbol", "BTC,SOL"], ["news", "long", "SOL"]]
+)
+def test_keys_never_leak(apis, monkeypatch, command, failing):
     monkeypatch.setenv("SENTINEL_LOG_LEVEL", "DEBUG")
     if failing:
         for path in (QUOTES, GLOBAL):
             apis.cmc.routes[path] = CMC_INVALID_KEY
-    result = _run("market", "overview", "--symbol", "BTC,SOL")
+        apis.news.routes["/v2/everything"] = (401, {}, {"status": "error", "code": "apiKeyInvalid"})
+    result = _run(*command)
+    everything = result.stdout + result.stderr
     assert result.stdout.strip()
-    assert apis.keys.cmc not in result.stdout + result.stderr
+    assert apis.keys.cmc not in everything
+    assert apis.keys.news not in everything
 
 
 # --- live smoke tests (opt-in: pytest -m live, under aws-vault, SENTINEL_KEYS set) -----
@@ -135,3 +189,8 @@ def test_live_cmc():
 @pytest.mark.live
 def test_live_fear_and_greed():
     assert 0 <= feargreed.latest().value <= 100
+
+
+@pytest.mark.live
+def test_live_newsapi():
+    assert newsapi.headlines("BTC", limit=1)
