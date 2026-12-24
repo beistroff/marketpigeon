@@ -132,7 +132,8 @@ def config_show() -> None:
 @FORMAT
 @click.pass_context
 def health_cmd(ctx: click.Context, wait_s: float, fmt: str) -> None:
-    """Check the CoinMarketCap key and the DynamoDB tables; exit 1 if not ready."""
+    """Check the CoinMarketCap key and the DynamoDB tables, if you use them; exit 1 if
+    not ready."""
     results = health.run(wait_s)
     if fmt == "json":
         click.echo(json.dumps(health.summary(results), separators=(",", ":")))

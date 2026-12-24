@@ -65,7 +65,12 @@ def check_dynamodb() -> str:
 
 
 def check_cmc() -> str:
-    key = aws.get_secret("cmc_api_key")
+    try:
+        key = aws.get_secret("cmc_api_key")
+    except aws.NoKey:
+        if get_settings().keys:  # the key should be under that path: a real fault
+            raise
+        return "not set up (market overview, scan, brief and paper buy need CMC_API_KEY)"
     response = net.session("cmc").get(CMC_KEY_INFO_URL, headers={"X-CMC_PRO_API_KEY": key})
     _raise_for_status(response)
     # No credit cost. The extra fields are informational: missing or null ones are skipped.

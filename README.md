@@ -92,7 +92,7 @@ Open a new terminal and test it with `pigeon market scan --limit 5` or `pigeon n
 
 `pigeon` does not touch AWS until you ask for it. Set `SENTINEL_KEYS` to your own path in AWS SSM Parameter Store, such as `/my/keys/`, to read the keys from there instead of the variables above; `watch`, `predict` and `health` use DynamoDB when you run them. [docs/aws.md](docs/aws.md) sets both up in a few commands.
 
-`pigeon health` checks the CoinMarketCap key and, if you use AWS, the tables, and exits 1 if something is not ready.
+`pigeon health` checks what you set up, the CoinMarketCap key and the AWS tables, and exits 1 if something is not ready. What you don't use shows as "not set up" and is no error.
 
 ### Settings
 

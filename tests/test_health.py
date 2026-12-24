@@ -116,6 +116,16 @@ def test_without_aws_only_a_dynamodb_journal_needs_the_tables(
     assert (results["dynamodb"].ok, results["dynamodb"].fatal) == (journal is None, False)
 
 
+def test_nothing_set_up_is_not_a_failure(cmc, no_credentials, monkeypatch):
+    monkeypatch.delenv("SENTINEL_KEYS")
+    monkeypatch.delenv("CMC_API_KEY", raising=False)
+    result = CliRunner().invoke(cli, ["health"])
+    assert result.exit_code == 0
+    checks = json.loads(result.stdout)["checks"]
+    assert all(c["detail"].startswith("not set up") for c in checks.values())
+    assert cmc.seen == []
+
+
 def test_wait_retries_transient_failures_until_they_pass(aws_ready, cmc, clock):
     cmc.replies.extend([*[(503, {})] * 4, CMC_OK])
     results = health.run(wait_s=60)
