@@ -19,8 +19,6 @@ HIERARCHY = [
     "market",
     "macro",
     "coin_news_fresh",
-    "coin_news",
-    "news_delayed_24h",
     "flow",
     "technicals",
     "levels",
@@ -51,12 +49,6 @@ def _long_feed(count):
 
 
 def test_snapshot_in_hierarchy_order_and_within_budget(trending):
-    long_title = {"source": {"name": "Example Wire"}, "title": "Solana " + "x" * 300, "url": "u"}
-    trending.news.routes["/v2/everything"] = (
-        200,
-        {},
-        {"status": "ok", "articles": [long_title] * 3},
-    )
     trending.rss.routes["/rss"] = (200, {}, _long_feed(20))
     out = _run("SOL")
     data = json.loads(out)
@@ -73,7 +65,7 @@ def test_snapshot_in_hierarchy_order_and_within_budget(trending):
     # live OKX reply: 36,612 bought at the ask against 29,295 sold).
     assert (data["market"]["vol_chg_24h"], data["market"]["alt_vol_share"]) == (-12.3, 60.0)
     assert data["flow"]["taker_buy_pct"] == 55.6
-    assert len(data["coin_news"][0]["title"]) == snapshot.TITLE_WIDTH
+    assert len(data["coin_news_fresh"][0]["title"]) == snapshot.TITLE_WIDTH
     # 7-day wick low: the oldest of the last 7 days (an uptrend), 6 days before today.
     assert data["levels"]["d7"]["wick_low"] == pytest.approx(100 * 1.001**-6 * 0.99, rel=1e-5)
     assert data["levels"]["d7"]["wick_low_date"] == "2026-10-11"
@@ -132,14 +124,13 @@ def test_coin_without_a_swap_has_no_flow_and_nothing_missing(trending):
 def test_missing_sources_become_null(trending):
     trending.okx.routes[flow.FUNDING] = (500, {})
     trending.fng.routes["/fng/"] = (200, {}, {"data": []})  # malformed reply
-    trending.news.routes["/v2/everything"] = (401, {}, {"status": "error", "code": "apiKeyInvalid"})
     trending.rss.routes["/rss"] = (200, {}, b"")  # not a feed
     trending.rss.routes["/mirror"] = (404, {})
     data = json.loads(_run("NOPE"))
-    assert data["missing"] == ["candles", "feargreed", "rss", "news", "flow"]
+    assert data["missing"] == ["candles", "feargreed", "rss", "flow"]
     nulls = ("price", "coin_news_fresh", "flow", "technicals", "levels", "vs_btc")
     assert [data[k] for k in nulls] == [None] * 6
     assert data["market"]["fear_greed"] is data["market"]["headlines"] is None
     assert data["btc"]["regime"] == "risk_on"
     text = _run("NOPE", "--format", "telegram")
-    assert text.strip().splitlines()[-1] == "Missing: candles, feargreed, rss, news, flow"
+    assert text.strip().splitlines()[-1] == "Missing: candles, feargreed, rss, flow"

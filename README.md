@@ -34,7 +34,7 @@ funding +0.0041%/8h, OI +3.2% 7d, L/S 2.1; FOMC 09 Dec (in 30 d)
 - **BTC first.** Every coin view starts with BTC's regime (`risk_on`, `neutral`, `risk_off`), then the market, then the coin. An altcoin rarely beats a falling BTC.
 - **Two outputs for every command.** Compact JSON by default (for an agent to reason on), or `--format telegram`: a few short lines, ready to send to a person.
 - **A failed source is named, not fatal.** If one data source is down or has no key, a snapshot still answers and lists that source under `missing`.
-- **Free data.** Candles from OKX and Kraken (no key), news from RSS feeds (no key), CoinMarketCap and NewsAPI on their free plans.
+- **Free data.** Candles from OKX and Kraken (no key), news from RSS feeds (no key), CoinMarketCap on its free plan.
 - **Predictions are graded by code.** A logged call is checked against real candles at its horizon. The model that made a call never grades it.
 
 ## Install
@@ -67,16 +67,15 @@ Every group and command explains itself: `pigeon -h`, `pigeon watch add -h`.
 | --- | --- |
 | A coin snapshot, candles, news alerts | Nothing (public APIs) |
 | Market-wide commands (`market overview`, `scan`, `brief`), the market block of a snapshot, `paper buy` | A free CoinMarketCap key |
-| Most-read news (`news long`, `news world`) | A free NewsAPI key (articles arrive about a day late) |
 | Paper books | Nothing to store them (local JSON files); the CoinMarketCap key to buy |
 | The trade journal (`trade`, `portfolio`) | Nothing: one JSON file on your computer. Or the DynamoDB table `sentinel-real` |
 | Watches and predictions (`watch`, `predict`) | The DynamoDB table `sentinel-sim` |
 
 Without a key, the commands that need one say so and the rest work.
 
-### Keys
+### CoinMarketCap key (optional)
 
-Save a key as an environment variable, `CMC_API_KEY` ([CoinMarketCap](https://coinmarketcap.com/api/)) or `NEWSAPI_KEY` ([NewsAPI](https://newsapi.org/)):
+Save your [CoinMarketCap](https://coinmarketcap.com/api/) key as the environment variable `CMC_API_KEY`:
 
 - **Windows:** Start menu, "Edit environment variables for your account", New.
 - **macOS, Linux:** add `export CMC_API_KEY="..."` to `~/.zshrc` or `~/.bashrc`.
@@ -85,7 +84,7 @@ Open a new terminal and test it with `pigeon market scan --limit 5`. Set the key
 
 ### AWS (optional)
 
-`pigeon` does not touch AWS until you ask for it. Set `SENTINEL_KEYS` to your own path in AWS SSM Parameter Store, such as `/my/keys/`, to read the two keys from there instead of the variables above; `watch`, `predict` and `health` use DynamoDB when you run them. [docs/aws.md](docs/aws.md) sets both up in a few commands.
+`pigeon` does not touch AWS until you ask for it. Set `SENTINEL_KEYS` to your own path in AWS SSM Parameter Store, such as `/my/keys/`, to read the key from there instead of the variable above; `watch`, `predict` and `health` use DynamoDB when you run them. [docs/aws.md](docs/aws.md) sets both up in a few commands.
 
 `pigeon health` checks the CoinMarketCap key and the tables, and exits 1 if something is not ready.
 
@@ -95,8 +94,8 @@ Set an environment variable to override a default. `pigeon config show` prints w
 
 | Variable | Default | What it is |
 | --- | --- | --- |
-| `SENTINEL_KEYS` | not set: `CMC_API_KEY` and `NEWSAPI_KEY` | Path of the two keys in AWS SSM, such as `/my/keys/` |
-| `AWS_REGION` | `us-east-1` | Region of the tables and keys |
+| `SENTINEL_KEYS` | not set: `CMC_API_KEY` | AWS SSM path that holds the CoinMarketCap key, such as `/my/keys/` |
+| `AWS_REGION` | `us-east-1` | Region of the tables and the key |
 | `SENTINEL_JOURNAL` | `~/sentinel/real-portfolio.json` | Your real trades, positions and starting cash: a `.json` file, or `dynamodb` |
 | `SENTINEL_REAL_TABLE` | `sentinel-real` | The journal's table when `SENTINEL_JOURNAL` is `dynamodb` |
 | `SENTINEL_SIM_TABLE` | `sentinel-sim` | Watches and predictions |
@@ -122,8 +121,6 @@ Symbols are tickers (`SOL`, not `Solana`). Every command but `config show` takes
 
 | Command | What it gives |
 | --- | --- |
-| `news long SYMBOL [--limit 3]` | The coin's most read headlines of 14 days |
-| `news world [--limit 5]` | Most read world news of 3 days that moves markets |
 | `news alert` | Major headlines from the crypto feeds, each one once; prints `NO_REPLY` when there are none |
 
 ### Watches

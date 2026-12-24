@@ -7,7 +7,7 @@ from marketpigeon import config
 from marketpigeon.alerts import news as alerts_news
 from marketpigeon.cli import cli
 from marketpigeon.data import SourceError, news_rss
-from marketpigeon.data.newsapi import Headline
+from marketpigeon.data.news_rss import Headline
 
 # The recorded feed's newest item is from 17 Oct 2026, 12:58 UTC.
 NOW = datetime(2026, 10, 17, 14, 0, tzinfo=UTC)

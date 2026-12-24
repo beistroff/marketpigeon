@@ -2,7 +2,7 @@
 and shown back.
 
 ``log`` reads the coin's daily candles and BTC's daily and hourly candles (exchange only,
-no CMC or NewsAPI credits) for the live price the entry is checked against and for a
+no CMC credits) for the live price the entry is checked against and for a
 compact snapshot: the price, the coin's daily RSI, and BTC's regime and 24 h change, the
 same regime ``snapshot`` and ``market scan`` give. ``model`` names the chat model, so
 calls from different models can be compared later. The first score check is due an

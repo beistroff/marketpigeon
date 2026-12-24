@@ -25,7 +25,7 @@ from pathlib import Path
 
 from marketpigeon.config import get_settings
 from marketpigeon.data import SourceError, news_rss
-from marketpigeon.data.newsapi import Headline
+from marketpigeon.data.news_rss import Headline
 
 LOOKBACK = timedelta(hours=2)  # a few missed runs, and feeds that post late
 QUIET = timedelta(hours=3)
