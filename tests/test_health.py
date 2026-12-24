@@ -27,7 +27,7 @@ CMC_OK = (
 def aws_ready(tables):
     """Both tables and the CMC key, as on a healthy account."""
     ssm = boto3.client("ssm", region_name="us-east-1")
-    ssm.put_parameter(Name="/sentinel/cmc_api_key", Value=CMC_KEY, Type="SecureString")
+    ssm.put_parameter(Name="/my/keys/cmc_api_key", Value=CMC_KEY, Type="SecureString")
 
 
 @pytest.fixture
@@ -72,10 +72,10 @@ def test_missing_table_is_fatal(aws_ready, cmc):
 
 
 def test_missing_key_is_fatal(aws_ready, cmc):
-    boto3.client("ssm", region_name="us-east-1").delete_parameter(Name="/sentinel/cmc_api_key")
+    boto3.client("ssm", region_name="us-east-1").delete_parameter(Name="/my/keys/cmc_api_key")
     result = _by_name(health.run())["cmc"]
     assert result.fatal
-    assert result.detail == "cannot read SSM parameter /sentinel/cmc_api_key: ParameterNotFound"
+    assert result.detail == "cannot read SSM parameter /my/keys/cmc_api_key: ParameterNotFound"
 
 
 def test_rejected_key_is_fatal(aws_ready, cmc):
@@ -203,6 +203,6 @@ def test_keys_never_leak(aws_ready, cmc, monkeypatch, scenario, fmt):
 
 @pytest.mark.live
 def test_live_instance_is_ready():
-    """Real AWS and APIs; run under aws-vault, SENTINEL_KEYS=ssm: pytest -m live."""
+    """Real AWS and APIs; run under aws-vault with SENTINEL_KEYS set: pytest -m live."""
     results = health.run()
     assert all(r.ok for r in results), [(r.name, r.detail) for r in results]
