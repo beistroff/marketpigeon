@@ -27,11 +27,12 @@ from botocore.exceptions import ConnectionError as BotoConnectionError
 from marketpigeon import log
 from marketpigeon.config import get_settings
 
-# The parameters that may be read. The commands use the first; the others are for code that
-# imports this package.
+# The parameters that may be read. The commands use the first two; the model keys are for code
+# that imports this package.
 NAMES = frozenset(
     {
         "cmc_api_key",
+        "newsapi_key",
         "gemini_api_key",
         "anthropic_api_key",
         "deepseek_api_key",
@@ -89,6 +90,10 @@ class SecretError(RuntimeError):
         self.transient = transient
 
 
+class NoKey(SecretError):
+    """The key was never set, so an optional source is off."""
+
+
 @cache
 def client(service: str) -> BaseClient:
     """Shared client for ``service``, created on first use."""
@@ -132,7 +137,7 @@ def _from_env(var: str) -> str:
     # strip: a pasted line break would make requests raise an error that shows the key.
     value = os.environ.get(var, "").strip()
     if not value:
-        raise SecretError(f"no key: set {var}, or SENTINEL_KEYS to an AWS path such as /my/keys/")
+        raise NoKey(f"no key: set {var}, or SENTINEL_KEYS to an AWS path such as /my/keys/")
     return value
 
 
@@ -143,6 +148,8 @@ def _fetch(path: str) -> str:
     except (ClientError, BotoCoreError) as exc:
         reason = error_code(exc)
         message = f"cannot read SSM parameter {path}: {reason}"
+        if reason == "ParameterNotFound":
+            raise NoKey(message) from None
         raise SecretError(message, transient=is_transient(exc)) from None
     if parameter["Type"] != "SecureString":
         raise SecretError(f"SSM parameter {path} must be a SecureString, not {parameter['Type']}")

@@ -30,6 +30,7 @@ class MinIntervals(BaseModel):
 
     cmc: float = 2.0  # CoinMarketCap Basic: 30 requests per minute
     feargreed: float = 1.0  # alternative.me: 60 requests per minute
+    newsapi: float = 1.0  # NewsAPI.org developer plan: 100 requests per day
     okx: float = 0.05  # OKX public market data: 40 candle requests per 2 s per IP
     kraken: float = 1.0  # Kraken public API: about 1 request per second
     rss: float = 0.0  # news feeds on different sites, each read once per call

@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from marketpigeon.signals.btc_regime import Label
 
-SNAPSHOT_SCHEMA = 2
+SNAPSHOT_SCHEMA = 3
 
 
 class BtcContext(BaseModel):
@@ -126,6 +126,8 @@ class Snapshot(BaseModel):
     market: Market | None
     macro: Macro | None
     coin_news_fresh: list[Headline] | None  # RSS, last 24 h
+    coin_news: list[Headline] | None  # NewsAPI, 14 days, most read first; null without its key
+    news_delayed_24h: bool = True
     flow: Flow | None
     technicals: Technicals | None
     levels: Levels | None

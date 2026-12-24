@@ -1,9 +1,9 @@
 """One coin's snapshot in the signal hierarchy.
 
 BTC first (its regime outweighs the coin's own signal), then market mood and the latest
-headlines, macro, the coin's news, derivatives flow and the coin's technicals, range levels,
-a 4h setup and strength against BTC. Code computes every number; the agent reads them and
-decides.
+headlines, macro, the coin's news (fresh from RSS, then NewsAPI's most read of 14 days if its
+key is set), derivatives flow and the coin's technicals, range levels, a 4h setup and strength
+against BTC. Code computes every number; the agent reads them and decides.
 
 Sources are fetched in parallel. A source that fails becomes ``null`` and is named in
 ``missing`` (a single news feed as ``rss:<name>``), so one bad source never fails the
@@ -30,6 +30,7 @@ from marketpigeon.data import (
     feargreed,
     flow,
     news_rss,
+    newsapi,
 )
 from marketpigeon.data.exchange import NotListed
 from marketpigeon.signals import btc_regime, indicators, schema
@@ -41,6 +42,7 @@ SETUP_CANDLES = 12  # 48 h of 4h candles
 STOP_BUFFER_ATR = 0.25
 NOISE_DAILY_ATR = 0.5  # a stop closer than half a day's ATR sits in an ordinary swing
 NEWS_LIMIT = 3
+POPULAR_NEWS_LIMIT = 2
 BTC_NEWS_LIMIT = 2
 OTHER_NEWS_LIMIT = 12
 TITLE_WIDTH = 120
@@ -48,7 +50,9 @@ TITLE_WIDTH = 120
 log = logging.getLogger(__name__)
 
 
-def build(symbol: str) -> schema.Snapshot:
+def build(symbol: str, popular_news: bool = True) -> schema.Snapshot:
+    """``popular_news=False`` leaves out NewsAPI's day-old coin news (``coin_news`` is
+    null, not missing), which saves the free plan's daily quota."""
     symbol = symbol.upper()
     now = _now()
     jobs: dict[str, Callable[[], Any]] = {
@@ -60,6 +64,8 @@ def build(symbol: str) -> schema.Snapshot:
         "flow": lambda: flow.flow(symbol),
         "h4": lambda: exchange.candles(symbol, "4h", H4_LIMIT),
     }
+    if popular_news:
+        jobs["news"] = lambda: _popular(symbol)
     if symbol != "BTC":
         jobs["daily"] = lambda: exchange.candles(symbol, "1d", DAILY_LIMIT)
         jobs["hourly"] = lambda: exchange.candles(symbol, "1h", HOURLY_LIMIT)
@@ -74,7 +80,8 @@ def build(symbol: str) -> schema.Snapshot:
     daily, hourly, h4 = got.get("daily"), got.get("hourly"), got.get("h4")
     if (symbol != "BTC" and (daily is None or hourly is None)) or h4 is None:
         missing.append("candles")
-    missing += [name for name in ("feargreed", "cmc_global", "rss", "flow") if name not in got]
+    sources = ("feargreed", "cmc_global", "rss", "news", "flow")
+    missing += [name for name in sources if name not in got and name in jobs]
     feeds = got.get("rss")
     if feeds:
         missing += [f"rss:{name}" for name in feeds.failed]
@@ -86,7 +93,7 @@ def build(symbol: str) -> schema.Snapshot:
     coin_technicals = technicals(daily, hourly, h4) if daily and hourly else None
     levels = _levels(daily) if daily else None
     btc_technicals = technicals(btc_daily, btc_hourly) if btc_daily and btc_hourly else None
-    news = _news(symbol, feeds)
+    news = _news(symbol, feeds, got.get("news"))
     return schema.Snapshot(
         as_of=iso(now),
         symbol=symbol,
@@ -104,6 +111,7 @@ def build(symbol: str) -> schema.Snapshot:
         ),
         macro=macro,
         coin_news_fresh=news["fresh"],
+        coin_news=news["delayed"],
         flow=_flow(got["flow"]) if got.get("flow") else None,
         technicals=coin_technicals,
         levels=levels,
@@ -186,14 +194,28 @@ def _macro(now: datetime) -> schema.Macro | None:
     return schema.Macro(next_fomc=upcoming[0], days_to_fomc=(upcoming[0] - today).days)
 
 
-def _news(symbol: str, feeds: news_rss.Feeds | None) -> dict[str, list[schema.Headline] | None]:
-    """The coin's fresh headlines, then market headlines without those already shown."""
+def _popular(symbol: str) -> list[news_rss.Headline] | None:
+    """NewsAPI's most read headlines; ``None`` without a key: the source is off, not missing."""
+    try:
+        return newsapi.headlines(symbol, POPULAR_NEWS_LIMIT)
+    except aws.NoKey:
+        return None
+
+
+def _news(
+    symbol: str, feeds: news_rss.Feeds | None, delayed: list[news_rss.Headline] | None
+) -> dict[str, list[schema.Headline] | None]:
+    """The coin's fresh headlines, then market headlines and NewsAPI's day-old ones, each
+    article once: a link already shown in an earlier section is left out of later ones."""
     fresh = feeds.coin(symbol, NEWS_LIMIT) if feeds else []
     shown = frozenset(news_rss.plain_link(h.url) for h in fresh)
     market = feeds.market(BTC_NEWS_LIMIT, OTHER_NEWS_LIMIT, skip=shown) if feeds else []
+    shown |= {news_rss.plain_link(h.url) for h in market}
+    late = [h for h in delayed or [] if news_rss.plain_link(h.url) not in shown]
     return {
         "fresh": [_headline(h) for h in fresh] if feeds else None,
         "market": [_headline(h) for h in market] if feeds else None,
+        "delayed": [_headline(h) for h in late] if delayed is not None else None,
     }
 
 

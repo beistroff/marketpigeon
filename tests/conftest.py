@@ -15,7 +15,7 @@ from moto import mock_aws
 
 from marketpigeon import aws, config, log, net
 from marketpigeon.config import ENV_VARS, HttpSettings, get_settings
-from marketpigeon.data import SourceError, cmc, exchange, feargreed, flow
+from marketpigeon.data import SourceError, cmc, exchange, feargreed, flow, newsapi
 from marketpigeon.data.exchange import Candle, Candles
 from marketpigeon.signals import scan, snapshot
 
@@ -142,18 +142,20 @@ def load_fixture(name):
 
 @pytest.fixture
 def apis(make_server, monkeypatch):
-    """The key in a mocked SSM, and local CMC, Fear & Greed, OKX, Kraken and RSS servers
-    answering with the recorded fixtures. Sessions have no waits.
+    """Keys in a mocked SSM, and local CMC, Fear & Greed, NewsAPI, OKX, Kraken and RSS
+    servers answering with the recorded fixtures. Sessions have no waits.
 
     The two news feeds, "Cointelegraph" and "Mirror", serve the same recorded feed."""
     with mock_aws():
         ssm = boto3.client("ssm", region_name="us-east-1")
-        keys = SimpleNamespace(cmc="cmc-test-value")
+        keys = SimpleNamespace(cmc="cmc-test-value", news="news-test-value")
         ssm.put_parameter(Name="/my/keys/cmc_api_key", Value=keys.cmc, Type="SecureString")
+        ssm.put_parameter(Name="/my/keys/newsapi_key", Value=keys.news, Type="SecureString")
         servers = SimpleNamespace(
             keys=keys,
             cmc=make_server(),
             fng=make_server(),
+            news=make_server(),
             okx=make_server(),
             kraken=make_server(),
             rss=make_server(),
@@ -166,6 +168,7 @@ def apis(make_server, monkeypatch):
             }
         )
         servers.fng.routes["/fng/"] = (200, {}, load_fixture("feargreed.json"))
+        servers.news.routes["/v2/everything"] = (200, {}, load_fixture("newsapi.json"))
         servers.okx.routes.update(
             {
                 "/api/v5/market/candles": (200, {}, load_fixture("okx_candles.json")),
@@ -186,10 +189,11 @@ def apis(make_server, monkeypatch):
         )
         monkeypatch.setattr(cmc, "BASE_URL", servers.cmc.base)
         monkeypatch.setattr(feargreed, "URL", f"{servers.fng.base}/fng/")
+        monkeypatch.setattr(newsapi, "URL", f"{servers.news.base}/v2/everything")
         monkeypatch.setattr(exchange, "OKX_URL", f"{servers.okx.base}/api/v5/market/candles")
         monkeypatch.setattr(exchange, "KRAKEN_URL", f"{servers.kraken.base}/0/public/OHLC")
         monkeypatch.setattr(flow, "BASE_URL", servers.okx.base)
-        names = ("cmc", "feargreed", "okx", "kraken", "rss")
+        names = ("cmc", "feargreed", "newsapi", "okx", "kraken", "rss")
         fast = HttpSettings(backoff_s=0, min_interval_s=dict.fromkeys(names, 0))
         monkeypatch.setattr(net, "_sessions", {name: net.Session(name, fast) for name in names})
         yield servers

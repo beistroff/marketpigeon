@@ -226,6 +226,26 @@ def news() -> None:
     """Headlines for the agent to judge."""
 
 
+@news.command("long")
+@click.argument("symbol")
+@click.option("--limit", type=click.IntRange(1, 10), default=3, help="Headlines to show.")
+@FORMAT
+@_source_errors
+def news_long(symbol: str, limit: int, fmt: str) -> None:
+    """The coin's most read headlines of 14 days, about 24 h delayed (needs a NewsAPI key)."""
+    _emit(views.news(symbol, limit), fmt)
+
+
+@news.command("world")
+@click.option("--limit", type=click.IntRange(1, 10), default=5, help="Headlines to show.")
+@FORMAT
+@_source_errors
+def news_world(limit: int, fmt: str) -> None:
+    """World news of 3 days that moves markets (rates, policy, bans, major events, AI),
+    most read first (needs a NewsAPI key)."""
+    _emit(views.world_news(limit), fmt)
+
+
 @news.command("alert")
 @FORMAT
 @_source_errors
