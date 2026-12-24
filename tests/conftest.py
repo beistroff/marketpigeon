@@ -44,7 +44,7 @@ def _isolated_env(request, monkeypatch, tmp_path):
     """Fake AWS credentials, no AWS config files, no overrides from the developer's shell,
     and a fresh cache folder.
 
-    Live tests keep the real environment (run them under aws-vault, with SENTINEL_KEYS=ssm).
+    Live tests keep the real environment (run them under aws-vault, with SENTINEL_KEYS set).
     """
     if request.node.get_closest_marker("live"):
         return
@@ -57,7 +57,7 @@ def _isolated_env(request, monkeypatch, tmp_path):
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
     monkeypatch.setenv("AWS_SESSION_TOKEN", "testing")
     monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
-    monkeypatch.setenv("SENTINEL_KEYS", "ssm")
+    monkeypatch.setenv("SENTINEL_KEYS", "/my/keys/")
     monkeypatch.setenv("SENTINEL_CACHE_DIR", str(tmp_path / "cache"))
     monkeypatch.setenv("SENTINEL_PAPER_DIR", str(tmp_path / "paper"))
     monkeypatch.setenv("SENTINEL_JOURNAL", str(tmp_path / "real-portfolio.json"))
@@ -149,8 +149,8 @@ def apis(make_server, monkeypatch):
     with mock_aws():
         ssm = boto3.client("ssm", region_name="us-east-1")
         keys = SimpleNamespace(cmc="cmc-test-value", news="news-test-value")
-        ssm.put_parameter(Name="/sentinel/cmc_api_key", Value=keys.cmc, Type="SecureString")
-        ssm.put_parameter(Name="/sentinel/newsapi_key", Value=keys.news, Type="SecureString")
+        ssm.put_parameter(Name="/my/keys/cmc_api_key", Value=keys.cmc, Type="SecureString")
+        ssm.put_parameter(Name="/my/keys/newsapi_key", Value=keys.news, Type="SecureString")
         servers = SimpleNamespace(
             keys=keys,
             cmc=make_server(),

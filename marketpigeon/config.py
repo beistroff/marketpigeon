@@ -100,8 +100,8 @@ class Settings(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     region: str = "us-east-1"
-    # "ssm" reads the API keys from AWS. Unset, from CMC_API_KEY and NEWSAPI_KEY.
-    keys: Literal["ssm"] | None = None
+    # The API keys' path in AWS SSM, such as "/my/keys/". Unset: CMC_API_KEY and NEWSAPI_KEY.
+    keys: str | None = None
     real_table: str = "sentinel-real"
     sim_table: str = "sentinel-sim"
     # WARNING keeps CLI calls quiet.
@@ -123,6 +123,15 @@ class Settings(BaseModel):
     @classmethod
     def _upper(cls, value: object) -> object:
         return value.upper() if isinstance(value, str) else value
+
+    @field_validator("keys")
+    @classmethod
+    def _ssm_path(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if not value.startswith("/"):
+            raise ValueError("set the path of your keys in AWS SSM, such as /my/keys/")
+        return value.rstrip("/") + "/"
 
 
 # Environment variable for each overridable field.

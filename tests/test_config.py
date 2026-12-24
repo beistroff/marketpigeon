@@ -30,6 +30,11 @@ def test_unknown_log_level_rejected():
         load({"SENTINEL_LOG_LEVEL": "loud"})
 
 
+@pytest.mark.parametrize("path", ["/my/keys/", "/my/keys"])
+def test_keys_path_with_or_without_the_final_slash(path):
+    assert load({"SENTINEL_KEYS": path}).keys == "/my/keys/"
+
+
 def test_settings_are_frozen():
     with pytest.raises(ValidationError):
         get_settings().region = "eu-west-1"

@@ -26,3 +26,12 @@ def test_config_show_prints_compact_json(monkeypatch):
     settings = json.loads(result.stdout)
     assert settings["sim_table"] == "sim-test"
     assert settings["region"] == "us-east-1"
+
+
+def test_bad_setting_is_one_json_error_line(monkeypatch):
+    monkeypatch.setenv("SENTINEL_KEYS", "ssm")  # the value v0.2.0 took
+    result = CliRunner().invoke(cli, ["config", "show"])
+    assert result.exit_code == 1
+    error = json.loads(result.stdout)["error"]
+    assert error.startswith("SENTINEL_KEYS: ")
+    assert "/my/keys/" in error

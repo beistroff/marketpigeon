@@ -1,6 +1,6 @@
 # AWS setup
 
-Watches and predictions are stored in DynamoDB. Two settings turn on the rest: `SENTINEL_KEYS=ssm` reads the API keys from SSM Parameter Store, and `SENTINEL_JOURNAL=dynamodb` keeps the trade journal in DynamoDB instead of a local file. You need an AWS account, the [AWS CLI](https://aws.amazon.com/cli/) and credentials in one of the usual places (a profile, environment variables or an instance role). At this size both normally cost next to nothing; check the current AWS prices.
+Watches and predictions are stored in DynamoDB. Two settings turn on the rest: `SENTINEL_KEYS` is the path of your API keys in SSM Parameter Store (any path you like, `/my/keys/` below), and `SENTINEL_JOURNAL=dynamodb` keeps the trade journal in DynamoDB instead of a local file. You need an AWS account, the [AWS CLI](https://aws.amazon.com/cli/) and credentials in one of the usual places (a profile, environment variables or an instance role). At this size both normally cost next to nothing; check the current AWS prices.
 
 The region is `us-east-1` unless `AWS_REGION` says otherwise. Create everything in the same one.
 
@@ -10,9 +10,11 @@ On your own computer, keep the AWS credentials in [aws-vault](https://github.com
 
 ```bash
 aws-vault add pigeon    # asks for the access key and the secret
-export SENTINEL_KEYS=ssm    # PowerShell: $env:SENTINEL_KEYS='ssm'
+export SENTINEL_KEYS=/my/keys/    # PowerShell: $env:SENTINEL_KEYS='/my/keys/'
 aws-vault exec pigeon -- pigeon snapshot BTC --format telegram
 ```
+
+In Git Bash on Windows, run `export MSYS_NO_PATHCONV=1` first, here and below, or `/my/keys/` is changed into a Windows path.
 
 Give the AWS user only the [permissions](#permissions) below.
 
@@ -20,18 +22,16 @@ Give the AWS user only the [permissions](#permissions) below.
 
 | Parameter | Where from | Used by |
 | --- | --- | --- |
-| `/sentinel/cmc_api_key` | [CoinMarketCap](https://coinmarketcap.com/api/), free Basic plan | `market overview`, `scan`, `brief`, the market block of `snapshot`, `paper buy` |
-| `/sentinel/newsapi_key` | [NewsAPI](https://newsapi.org/), free Developer plan | `news long`, `news world`, the popular news of `snapshot` |
+| `/my/keys/cmc_api_key` | [CoinMarketCap](https://coinmarketcap.com/api/), free Basic plan | `market overview`, `scan`, `brief`, the market block of `snapshot`, `paper buy` |
+| `/my/keys/newsapi_key` | [NewsAPI](https://newsapi.org/), free Developer plan | `news long`, `news world`, the popular news of `snapshot` |
 
 Store a key as a `SecureString` without leaving it in the shell history:
 
 ```bash
 read -rs KEY   # paste the key, press Enter
-aws ssm put-parameter --region us-east-1 --name /sentinel/cmc_api_key --type SecureString --value "$KEY" --overwrite
+aws ssm put-parameter --region us-east-1 --name /my/keys/cmc_api_key --type SecureString --value "$KEY" --overwrite
 unset KEY
 ```
-
-In Git Bash on Windows, run `export MSYS_NO_PATHCONV=1` first, or the parameter name is changed into a path.
 
 ## Tables
 
@@ -65,7 +65,7 @@ pigeon health --format telegram
 
 ## Permissions
 
-For a role that runs `pigeon`: `ssm:GetParameter` on `parameter/sentinel/*`, and `GetItem`, `PutItem`, `UpdateItem`, `Query` and `DescribeTable` in `dynamodb:` on both tables and their indexes (`table/<name>/index/*`).
+For a role that runs `pigeon`: `ssm:GetParameter` on `parameter/my/keys/*`, and `GetItem`, `PutItem`, `UpdateItem`, `Query` and `DescribeTable` in `dynamodb:` on both tables and their indexes (`table/<name>/index/*`).
 
 ## Item layouts
 

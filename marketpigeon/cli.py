@@ -14,12 +14,13 @@ from typing import Any
 
 import click
 from botocore.exceptions import BotoCoreError, ClientError
+from pydantic import ValidationError
 
 from marketpigeon import __version__, aws, health, log, views
 from marketpigeon.alerts import news as alerts_news
 from marketpigeon.alerts import watch as alerts_watch
 from marketpigeon.alerts.watch import WatchError
-from marketpigeon.config import get_settings
+from marketpigeon.config import ENV_VARS, get_settings
 from marketpigeon.data import SourceError
 from marketpigeon.portfolio import paper as paper_book
 from marketpigeon.portfolio import service
@@ -100,7 +101,13 @@ def _source_errors(command: Callable[..., Any]) -> Callable[..., Any]:
 @click.version_option(__version__, prog_name="pigeon")
 def cli() -> None:
     """Crypto market facts, price alerts, a trade journal, paper books and graded predictions."""
-    log.setup()
+    try:
+        log.setup()
+    except ValidationError as exc:
+        bad = exc.errors()[0]
+        error = f"{ENV_VARS[bad['loc'][0]]}: {bad['msg']}"
+        click.echo(json.dumps({"error": error}, separators=(",", ":")))
+        raise SystemExit(1) from None
 
 
 @cli.group()

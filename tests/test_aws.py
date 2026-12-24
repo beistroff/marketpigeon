@@ -29,14 +29,14 @@ def no_credentials(monkeypatch):
 
 
 def test_reads_securestring(ssm):
-    ssm.put_parameter(Name="/sentinel/cmc_api_key", Value="cmc-test-value", Type="SecureString")
+    ssm.put_parameter(Name="/my/keys/cmc_api_key", Value="cmc-test-value", Type="SecureString")
     assert aws.get_secret("cmc_api_key") == "cmc-test-value"
 
 
 def test_value_is_cached_until_cleared(ssm):
-    ssm.put_parameter(Name="/sentinel/cmc_api_key", Value="cmc-test-value", Type="SecureString")
+    ssm.put_parameter(Name="/my/keys/cmc_api_key", Value="cmc-test-value", Type="SecureString")
     aws.get_secret("cmc_api_key")
-    ssm.delete_parameter(Name="/sentinel/cmc_api_key")
+    ssm.delete_parameter(Name="/my/keys/cmc_api_key")
     assert aws.get_secret("cmc_api_key") == "cmc-test-value"
 
     aws.clear_cache()
@@ -45,7 +45,7 @@ def test_value_is_cached_until_cleared(ssm):
 
 
 def test_loaded_key_is_redacted_in_logs(ssm):
-    ssm.put_parameter(Name="/sentinel/cmc_api_key", Value="cmc-test-value", Type="SecureString")
+    ssm.put_parameter(Name="/my/keys/cmc_api_key", Value="cmc-test-value", Type="SecureString")
     out = io.StringIO()
     log.setup("INFO", stream=out)
     key = aws.get_secret("cmc_api_key")
@@ -55,13 +55,13 @@ def test_loaded_key_is_redacted_in_logs(ssm):
 
 
 def test_missing_parameter_is_not_transient(ssm):
-    with pytest.raises(aws.SecretError, match="/sentinel/gemini_api_key: ParameterNotFound") as exc:
+    with pytest.raises(aws.SecretError, match="/my/keys/gemini_api_key: ParameterNotFound") as exc:
         aws.get_secret("gemini_api_key")
     assert exc.value.transient is False
 
 
 def test_plain_string_rejected_without_echoing_value(ssm):
-    ssm.put_parameter(Name="/sentinel/newsapi_key", Value="plain-test-value", Type="String")
+    ssm.put_parameter(Name="/my/keys/newsapi_key", Value="plain-test-value", Type="String")
     with pytest.raises(aws.SecretError, match="must be a SecureString") as exc:
         aws.get_secret("newsapi_key")
     assert "plain-test-value" not in str(exc.value)
@@ -85,13 +85,13 @@ def test_keys_are_off_and_aws_untouched_until_asked_for(monkeypatch):
     monkeypatch.delenv("SENTINEL_KEYS", raising=False)
     monkeypatch.delenv("CMC_API_KEY", raising=False)
     monkeypatch.setattr(aws, "client", lambda service: pytest.fail("AWS was contacted"))
-    with pytest.raises(aws.SecretError, match="set CMC_API_KEY, or SENTINEL_KEYS=ssm") as exc:
+    with pytest.raises(aws.SecretError, match="set CMC_API_KEY, or SENTINEL_KEYS") as exc:
         aws.get_secret("cmc_api_key")
     assert exc.value.transient is False
 
 
-def test_key_from_the_environment_unless_ssm_is_set(ssm, monkeypatch):
-    ssm.put_parameter(Name="/sentinel/cmc_api_key", Value="from-ssm", Type="SecureString")
+def test_key_from_the_environment_unless_a_path_is_set(ssm, monkeypatch):
+    ssm.put_parameter(Name="/my/keys/cmc_api_key", Value="from-ssm", Type="SecureString")
     monkeypatch.setenv("CMC_API_KEY", " from-env\n")  # pasted with a space and a line break
     assert aws.get_secret("cmc_api_key") == "from-ssm"
 

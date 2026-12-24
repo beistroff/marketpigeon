@@ -1,10 +1,10 @@
 """AWS access: shared boto3 clients, and API keys from the environment or SSM.
 
 Clients use short timeouts and boto3's standard retry mode. A key comes from its own
-environment variable (``CMC_API_KEY``) or, when the ``keys`` setting is "ssm", from a
-SecureString parameter under ``/sentinel/``. Each is read on first use, cached for the life
-of the process and registered with ``log.redact``. Never pass a key as a CLI argument, print
-it or put it in a URL; send it in a request header (``marketpigeon.net.KEY_HEADERS``).
+environment variable (``CMC_API_KEY``) or, when the ``keys`` setting is an SSM path, from a
+SecureString parameter under it. Each is read on first use, cached for the life of the
+process and registered with ``log.redact``. Never pass a key as a CLI argument, print it or
+put it in a URL; send it in a request header (``marketpigeon.net.KEY_HEADERS``).
 """
 
 from __future__ import annotations
@@ -26,8 +26,6 @@ from botocore.exceptions import ConnectionError as BotoConnectionError
 
 from marketpigeon import log
 from marketpigeon.config import get_settings
-
-PREFIX = "/sentinel/"
 
 # The parameters that may be read. The commands use the first two; the model keys are for code
 # that imports this package.
@@ -106,12 +104,13 @@ def client(service: str) -> BaseClient:
 
 
 def get_secret(name: str) -> str:
-    """``CMC_API_KEY`` for "cmc_api_key"; ``/sentinel/cmc_api_key`` in SSM if ``keys`` is "ssm"."""
+    """``CMC_API_KEY`` for "cmc_api_key", or that parameter under the ``keys`` path in SSM."""
     if name not in NAMES:
         raise ValueError(f"unknown secret {name!r}, expected one of: {', '.join(sorted(NAMES))}")
     value = _cache.get(name)
     if value is None:
-        value = _fetch(PREFIX + name) if get_settings().keys == "ssm" else _from_env(name.upper())
+        path = get_settings().keys
+        value = _fetch(path + name) if path else _from_env(name.upper())
         log.redact(value)
         _cache[name] = value
     return value
@@ -134,7 +133,7 @@ def _from_env(var: str) -> str:
     # strip: a pasted line break would make requests raise an error that shows the key.
     value = os.environ.get(var, "").strip()
     if not value:
-        raise SecretError(f"no key: set {var}, or SENTINEL_KEYS=ssm to read it from AWS")
+        raise SecretError(f"no key: set {var}, or SENTINEL_KEYS to an AWS path such as /my/keys/")
     return value
 
 

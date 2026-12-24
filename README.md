@@ -85,7 +85,7 @@ Open a new terminal and test it with `pigeon market scan --limit 5`. Set the key
 
 ### AWS (optional)
 
-`pigeon` does not touch AWS until you ask for it. `SENTINEL_KEYS=ssm` reads the two keys from AWS SSM Parameter Store instead of the variables above; `watch`, `predict` and `health` use DynamoDB when you run them. [docs/aws.md](docs/aws.md) sets both up in a few commands.
+`pigeon` does not touch AWS until you ask for it. Set `SENTINEL_KEYS` to your own path in AWS SSM Parameter Store, such as `/my/keys/`, to read the two keys from there instead of the variables above; `watch`, `predict` and `health` use DynamoDB when you run them. [docs/aws.md](docs/aws.md) sets both up in a few commands.
 
 `pigeon health` checks the CoinMarketCap key and the tables, and exits 1 if something is not ready.
 
@@ -95,7 +95,7 @@ Set an environment variable to override a default. `pigeon config show` prints w
 
 | Variable | Default | What it is |
 | --- | --- | --- |
-| `SENTINEL_KEYS` | not set: `CMC_API_KEY` and `NEWSAPI_KEY` | `ssm` reads the two keys from AWS |
+| `SENTINEL_KEYS` | not set: `CMC_API_KEY` and `NEWSAPI_KEY` | Path of the two keys in AWS SSM, such as `/my/keys/` |
 | `AWS_REGION` | `us-east-1` | Region of the tables and keys |
 | `SENTINEL_JOURNAL` | `~/sentinel/real-portfolio.json` | Your real trades, positions and starting cash: a `.json` file, or `dynamodb` |
 | `SENTINEL_REAL_TABLE` | `sentinel-real` | The journal's table when `SENTINEL_JOURNAL` is `dynamodb` |
