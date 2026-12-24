@@ -62,7 +62,7 @@ def record_trade(
     *,
     venue: str | None = None,
     note: str | None = None,
-    source: str = "telegram",
+    source: str = "cli",
 ) -> dict[str, Any]:
     """Journal a buy or sell and update the position; returns what the agent should report."""
     symbol = symbol.upper()

@@ -90,12 +90,40 @@ def test_server_errors_are_transient(aws_ready, cmc):
     assert (result.ok, result.fatal, result.detail) == (False, False, "HTTP 503")
 
 
-def test_no_credentials_are_transient(cmc, monkeypatch):
+@pytest.fixture
+def no_credentials(monkeypatch):
     for var in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"):
         monkeypatch.delenv(var)
+
+
+def test_no_credentials_are_transient(cmc, no_credentials):
     results = health.run()
     assert all(not r.ok and not r.fatal for r in results)
     assert _by_name(results)["dynamodb"].detail == "NoCredentialsError"
+
+
+@pytest.mark.parametrize("journal", [None, "dynamodb"])
+def test_without_aws_only_a_dynamodb_journal_needs_the_tables(
+    cmc, no_credentials, monkeypatch, journal
+):
+    monkeypatch.delenv("SENTINEL_KEYS")
+    monkeypatch.setenv("CMC_API_KEY", CMC_KEY)
+    if journal:
+        monkeypatch.setenv("SENTINEL_JOURNAL", journal)
+    cmc.replies.append(CMC_OK)
+    results = _by_name(health.run())
+    assert results["cmc"].ok
+    assert (results["dynamodb"].ok, results["dynamodb"].fatal) == (journal is None, False)
+
+
+def test_nothing_set_up_is_not_a_failure(cmc, no_credentials, monkeypatch):
+    monkeypatch.delenv("SENTINEL_KEYS")
+    monkeypatch.delenv("CMC_API_KEY", raising=False)
+    result = CliRunner().invoke(cli, ["health"])
+    assert result.exit_code == 0
+    checks = json.loads(result.stdout)["checks"]
+    assert all(c["detail"].startswith("not set up") for c in checks.values())
+    assert cmc.seen == []
 
 
 def test_wait_retries_transient_failures_until_they_pass(aws_ready, cmc, clock):

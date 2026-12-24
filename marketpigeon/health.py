@@ -16,7 +16,7 @@ from time import monotonic, sleep
 from typing import Any
 
 import requests
-from botocore.exceptions import BotoCoreError, ClientError
+from botocore.exceptions import BotoCoreError, ClientError, NoCredentialsError
 
 from marketpigeon import aws, net
 from marketpigeon.config import get_settings
@@ -48,7 +48,12 @@ class Result:
 
 def check_dynamodb() -> str:
     settings = get_settings()
-    dynamodb = aws.client("dynamodb")
+    try:
+        dynamodb = aws.client("dynamodb")
+    except NoCredentialsError:
+        if settings.keys or settings.journal == "dynamodb":  # AWS is in use: a real fault
+            raise
+        return "not set up (only watches and predictions need it)"
     tables = [settings.sim_table]
     if settings.journal == "dynamodb":
         tables.append(settings.real_table)
@@ -60,7 +65,12 @@ def check_dynamodb() -> str:
 
 
 def check_cmc() -> str:
-    key = aws.get_secret("cmc_api_key")
+    try:
+        key = aws.get_secret("cmc_api_key")
+    except aws.NoKey:
+        if get_settings().keys:  # the key should be under that path: a real fault
+            raise
+        return "not set up (market overview, scan, brief and paper buy need CMC_API_KEY)"
     response = net.session("cmc").get(CMC_KEY_INFO_URL, headers={"X-CMC_PRO_API_KEY": key})
     _raise_for_status(response)
     # No credit cost. The extra fields are informational: missing or null ones are skipped.

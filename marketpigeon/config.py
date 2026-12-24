@@ -52,12 +52,41 @@ class HttpSettings(BaseModel):
 
 # Names a coin goes by in headlines besides its ticker and its CMC name (top 100, from
 # ``cmc.names``). A ticker alone matches unrelated words ("SOL" in Spanish, "ONE", "LINK"),
-# so news queries search for both. Bitcoin and Ethereum are kept for when CMC is down.
+# so news queries search for both. The large coins' CMC names are repeated here for when there
+# is no CMC key, except names that are ordinary words ("Avalanche", "Stellar", "Render").
 COIN_NAMES: dict[str, tuple[str, ...]] = {
     "BTC": ("Bitcoin",),
     "ETH": ("Ethereum", "Ether"),
     "XRP": ("Ripple",),
     "BNB": ("Binance Coin",),
+    "SOL": ("Solana",),
+    "TRX": ("TRON",),
+    "HYPE": ("Hyperliquid",),
+    "ZEC": ("Zcash",),
+    "DOGE": ("Dogecoin",),
+    "XMR": ("Monero",),
+    "LINK": ("Chainlink",),
+    "ADA": ("Cardano",),
+    "BCH": ("Bitcoin Cash",),
+    "LTC": ("Litecoin",),
+    "NEAR": ("NEAR Protocol",),
+    "UNI": ("Uniswap",),
+    "SUI": ("Sui",),
+    "HBAR": ("Hedera",),
+    "TAO": ("Bittensor",),
+    "SHIB": ("Shiba Inu",),
+    "ENA": ("Ethena",),
+    "AAVE": ("Aave",),
+    "DOT": ("Polkadot",),
+    "ALGO": ("Algorand",),
+    "WLD": ("Worldcoin",),
+    "ONDO": ("Ondo",),
+    "ETC": ("Ethereum Classic",),
+    "ARB": ("Arbitrum",),
+    "KAS": ("Kaspa",),
+    "FIL": ("Filecoin",),
+    "APT": ("Aptos",),
+    "TIA": ("Celestia",),
 }
 
 # Free crypto news feeds (no key, minutes old), by the name shown as a headline's source.
@@ -132,6 +161,11 @@ class Settings(BaseModel):
         if not value.startswith("/"):
             raise ValueError("set the path of your keys in AWS SSM, such as /my/keys/")
         return value.rstrip("/") + "/"
+
+    @field_validator("cache_dir", "paper_dir")
+    @classmethod
+    def _home(cls, value: Path) -> Path:
+        return value.expanduser()
 
 
 # Environment variable for each overridable field.
